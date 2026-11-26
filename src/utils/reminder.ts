@@ -56,8 +56,21 @@ const icsDate = (date: Date) =>
   `${date.getFullYear()}${String(date.getMonth() + 1).padStart(2, '0')}${String(date.getDate()).padStart(2, '0')}`;
 const icsTimestamp = (date: Date) => date.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
 
-export const buildIcs = (opts: { title: string, description: string, url: string, date: Date, now?: Date }): string => {
+// Recordatorio de renovación: 30 días antes de que venza el dominio. Null si no hay fecha
+// o si ya falta menos de un mes (en ese caso el resumen muestra la alerta de vencimiento).
+export const renewalReminderDate = (domainExpiry: string | undefined, now: Date = new Date()): Date | null => {
+  const expiry = parseDate(domainExpiry);
+  if (!expiry) return null;
+  const beforeExpiry = new Date(expiry.getTime() - BEFORE_EXPIRY_DAYS * DAY_MS);
+  return beforeExpiry.getTime() > now.getTime() ? beforeExpiry : null;
+};
+
+// Avisos de la renovación: a las 9 de la mañana del día del evento y otra vez una semana después
+export const RENEWAL_ALARMS = ['PT9H', 'P7DT9H'];
+
+export const buildIcs = (opts: { title: string, description: string, url: string, date: Date, now?: Date, alarms?: string[] }): string => {
   const now = opts.now || new Date();
+  const alarms = opts.alarms || ['-P1D'];
   const end = new Date(opts.date.getTime() + DAY_MS);
   const uid = `${icsTimestamp(now)}-${Math.random().toString(36).slice(2, 10)}@osint.chequea.la`;
   return [
@@ -74,12 +87,24 @@ export const buildIcs = (opts: { title: string, description: string, url: string
     `SUMMARY:${escapeText(opts.title)}`,
     `DESCRIPTION:${escapeText(opts.description)}`,
     `URL:${opts.url}`,
-    'BEGIN:VALARM',
-    'ACTION:DISPLAY',
-    `DESCRIPTION:${escapeText(opts.title)}`,
-    'TRIGGER:-P1D',
-    'END:VALARM',
+    ...alarms.flatMap(trigger => [
+      'BEGIN:VALARM',
+      'ACTION:DISPLAY',
+      `DESCRIPTION:${escapeText(opts.title)}`,
+      `TRIGGER:${trigger}`,
+      'END:VALARM',
+    ]),
     'END:VEVENT',
     'END:VCALENDAR',
   ].map(fold).join('\r\n') + '\r\n';
+};
+
+// Descarga el .ics desde el navegador
+export const downloadIcs = (ics: string, filename: string) => {
+  const url = URL.createObjectURL(new Blob([ics], { type: 'text/calendar;charset=utf-8' }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  link.click();
+  URL.revokeObjectURL(url);
 };

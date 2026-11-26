@@ -1,4 +1,4 @@
-import { buildIcs, reminderDate } from 'utils/reminder';
+import { buildIcs, reminderDate, renewalReminderDate, RENEWAL_ALARMS } from 'utils/reminder';
 
 const now = new Date('2026-10-23T12:00:00Z');
 
@@ -43,5 +43,28 @@ describe('buildIcs', () => {
 
   it('ninguna línea supera 75 octetos', () => {
     ics.split('\r\n').forEach(line => expect(Buffer.byteLength(line, 'utf8')).toBeLessThanOrEqual(75));
+  });
+});
+
+describe('renewalReminderDate', () => {
+  it('30 días antes del vencimiento, aunque falte mucho', () => {
+    expect(renewalReminderDate('2028-05-01T00:00:00Z', now)?.toISOString().slice(0, 10)).toBe('2028-04-01');
+  });
+
+  it('acepta fechas compactas (registro.br)', () => {
+    expect(renewalReminderDate('20270315', now)?.toISOString().slice(0, 10)).toBe('2027-02-13');
+  });
+
+  it('nada si no hay fecha, es inválida o falta menos de un mes', () => {
+    expect(renewalReminderDate(undefined, now)).toBeNull();
+    expect(renewalReminderDate('sin fecha', now)).toBeNull();
+    expect(renewalReminderDate('2026-11-10', now)).toBeNull();
+  });
+
+  it('el .ics lleva los dos avisos', () => {
+    const ics = buildIcs({ title: 'Renovar', description: 'x', url: 'https://osint.chequea.la', date: new Date('2028-04-01T12:00:00Z'), now, alarms: RENEWAL_ALARMS });
+    expect(ics.match(/BEGIN:VALARM/g)).toHaveLength(2);
+    expect(ics).toContain('TRIGGER:PT9H');
+    expect(ics).toContain('TRIGGER:P7DT9H');
   });
 });

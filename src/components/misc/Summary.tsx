@@ -8,7 +8,9 @@ import { Glossed } from 'components/misc/Glossary';
 import GeneratorPanel, { GENERATOR_FOR, GeneratorContext } from 'components/misc/Generators';
 import { currentDmarcPolicy } from 'utils/generators';
 import { useState } from 'react';
-import { buildIcs, reminderDate } from 'utils/reminder';
+import { buildIcs, downloadIcs, reminderDate, renewalReminderDate } from 'utils/reminder';
+import RenewalReminder from 'components/misc/RenewalReminder';
+import { parseDate } from 'utils/findings';
 import { dateLocale } from 'i18n';
 
 const SummaryCard = styled.section`
@@ -59,6 +61,8 @@ const SummaryCard = styled.section`
   .sev-high { border-color: var(--danger); }
   .sev-medium { border-color: var(--warning); }
   .sev-low { border-color: var(--vt-blue); }
+  .sev-info { border-color: var(--success); }
+  .sev-info .badge-sev { color: var(--success); }
   .count.sev-high { background: #f8e1e3; color: var(--danger); }
   .count.sev-medium { background: #f6ecd9; color: var(--warning); }
   .count.sev-low { background: #e3ebf8; color: var(--vt-blue-deep); }
@@ -131,19 +135,18 @@ const Summary = (props: SummaryProps): JSX.Element => {
   const domainExpiry = inputs.domain?.internicData?.Registry_Expiry_Date;
   const reminder = reminderDate(domainExpiry);
   const formatDay = (date: Date) => new Intl.DateTimeFormat(dateLocale(), { dateStyle: 'long' }).format(date);
+  // Siempre que se conozca el vencimiento (y falte más de un mes) se ofrece el recordatorio de renovación
+  const expiryDate = parseDate(domainExpiry);
+  const showRenewal = !!renewalReminderDate(domainExpiry);
+  const registeredDomain = (inputs.domain?.internicData?.Domain_Name || host.replace(/^www\./, '')).toLowerCase();
   const downloadReminder = () => {
     const description = [
       t('reminder.description', { host, count: findings.length, date: formatDay(new Date()) }),
-      reminder.reason === 'domainExpiry' ? t('reminder.domainExpiry', { date: formatDay(new Date(domainExpiry as string)) }) : '',
+      reminder.reason === 'domainExpiry' && expiryDate ? t('reminder.domainExpiry', { date: formatDay(expiryDate) }) : '',
       window.location.href,
     ].filter(Boolean).join('\n\n');
     const ics = buildIcs({ title: t('reminder.title', { host }), description, url: window.location.href, date: reminder.date });
-    const url = URL.createObjectURL(new Blob([ics], { type: 'text/calendar;charset=utf-8' }));
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `osint-web-recordatorio-${host}.ics`;
-    link.click();
-    URL.revokeObjectURL(url);
+    downloadIcs(ics, `osint-web-recordatorio-${host}.ics`);
   };
 
   // El navegador usa el título como nombre del PDF al guardarlo
@@ -173,7 +176,7 @@ const Summary = (props: SummaryProps): JSX.Element => {
       </div>
       {!isDone && <p className="small text-soft mt-2 mb-0">{t('summary.loading')}</p>}
 
-      {findings.length > 0 ? (
+      {findings.length > 0 || showRenewal ? (
         <ul className="findings">
           {findings.map(f => { const seen = new Set<string>(); return (
             <li key={f.id} className={`finding sev-${f.severity}`}>
@@ -189,10 +192,19 @@ const Summary = (props: SummaryProps): JSX.Element => {
               </>}
             </li>
           ); })}
+          {showRenewal && expiryDate && (
+            <li className="finding sev-info">
+              <h3><span className="badge-sev">{t('renewal.itemLabel')}</span>{t('renewal.itemTitle', { date: formatDay(expiryDate) })}</h3>
+              <p className="text-soft">{t('renewal.itemDesc')}</p>
+              <RenewalReminder className="btn btn-sm btn-brand rounded-pill px-3 mt-2" domain={registeredDomain}
+                expiry={domainExpiry} registrar={inputs.domain?.internicData?.Registrar} />
+            </li>
+          )}
         </ul>
       ) : isDone && (
         <p className="mt-3 mb-0">{t('summary.allGood')}</p>
       )}
+      {findings.length === 0 && showRenewal && isDone && <p className="mt-3 mb-0">{t('summary.allGood')}</p>}
 
       <div className="help d-flex flex-wrap align-items-center gap-3">
         <a className="btn btn-brand rounded-pill px-4" href={mailto()}>

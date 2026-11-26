@@ -3,6 +3,7 @@ import colors from 'styles/colors';
 import { tl } from 'i18n';
 import { Card } from 'components/Form/Card';
 import Row from 'components/Form/Row';
+import RenewalReminder from 'components/misc/RenewalReminder';
 
 const cardStyles = `
 span.val {
@@ -26,6 +27,9 @@ const DomainLookupCard = (props: { data: any, title: string, actionButtons: any 
         <span className="val"><a href={domain.Registrar_URL || '#'}>{domain.Registrar}</a></span>
       </Row> }
       { domain.Registrar_IANA_ID && <Row lbl="Registrar IANA ID" val={domain.Registrar_IANA_ID} /> }
+      { domain.Domain_Name && <div className="mt-3">
+        <RenewalReminder domain={domain.Domain_Name.toLowerCase()} expiry={domain.Registry_Expiry_Date} registrar={domain.Registrar} />
+      </div> }
     </Card>
   );
 }

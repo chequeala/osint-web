@@ -744,6 +744,18 @@
     "hint": "Descarga un evento de calendario para el {{date}}.",
     "hintExpiry": "Descarga un evento de calendario para el {{date}}, 30 días antes de que venza el dominio."
   },
+  "renewal": {
+    "button": "Recordarme renovar el dominio",
+    "hint": "Descarga un evento de calendario para el {{date}}, 30 días antes de que venza el dominio.",
+    "title": "Renovar el dominio {{domain}}",
+    "description": "El dominio {{domain}} vence el {{date}}. Si vence, el sitio y el correo dejan de funcionar y alguien más podría registrarlo.",
+    "registrar": "Se renueva con el registrador: {{registrar}}.",
+    "noRegistrar": "Se renueva con la empresa donde se registró el dominio.",
+    "autoRenew": "Aprovecha para activar la renovación automática y revisar que la tarjeta o el correo de la cuenta sigan vigentes.",
+    "itemTitle": "El dominio vence el {{date}}",
+    "itemDesc": "Agrégalo a tu calendario: el aviso llega un mes antes para que tengas tiempo de renovarlo.",
+    "itemLabel": "Recordatorio"
+  },
   "glossary": {
     "csp": "Cabecera que le dice al navegador de qué sitios puede cargar scripts, estilos e imágenes; frena la inyección de código.",
     "xfo": "Cabecera que impide que tu sitio se muestre dentro de otro (clickjacking: hacer clic sin saberlo en tu sitio).",
